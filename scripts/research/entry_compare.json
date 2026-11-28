@@ -1,0 +1,22 @@
+{
+  "protocol": "paired-entry-shadow-v1",
+  "execution_allowed": false,
+  "not_before_date": "2026-11-29",
+  "symbols": ["SBER", "ROSN", "CHMF"],
+  "strategies": ["long:current", "intraday:current", "long:channel_20_10", "long:ensemble_20_60_120", "intraday:hour_trend", "intraday:normalized_trend", "intraday:range_quantile"],
+  "primary_strategies": ["long:current", "intraday:current"],
+  "budget_rub_per_signal": "10000",
+  "commission_bps_per_side": "5",
+  "commission_basis": "frozen research r2 assumption; not a verified production tariff",
+  "entry_delay_seconds": 2,
+  "passive_ttl_seconds": 300,
+  "exit_after_seconds": 3600,
+  "quote_window_seconds": 60,
+  "receipt_grace_seconds": 5,
+  "quote_max_age_seconds": 5,
+  "max_sampling_gap_seconds": 30,
+  "top_book_participation": "0.10",
+  "review_after_sessions": 20,
+  "cost_multipliers": [1, 2],
+  "promotion_allowed": false
+}

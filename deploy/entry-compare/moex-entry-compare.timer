@@ -1,0 +1,11 @@
+[Unit]
+Description=Offline paired entry research every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=60s
+AccuracySec=1s
+Unit=moex-entry-compare.service
+
+[Install]
+WantedBy=timers.target

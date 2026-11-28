@@ -1,0 +1,29 @@
+[Unit]
+Description=MOEX SHADOW paired entry comparison - no network or orders
+After=moex-research-forward.service
+
+[Service]
+Type=oneshot
+User=moexresearchforward
+DynamicUser=yes
+StateDirectory=moex-entry-compare-v1
+WorkingDirectory=/opt/moex-entry-compare-20261128-v1
+ExecStart=/usr/bin/python3 -I -B /opt/moex-entry-compare-20261128-v1/entry_compare_service.py tick --bundle /opt/moex-entry-compare-20261128-v1 --state /var/lib/moex-entry-compare-v1 --source /run/moex-entry-compare-source/shadow-evidence.sqlite3
+BindReadOnlyPaths=/var/lib/moex-research-forward-v2:/run/moex-entry-compare-source
+ReadOnlyPaths=/var/lib/moex-research-forward-v2
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+UMask=0077
+TimeoutStartSec=90
+MemoryMax=256M
+CPUQuota=20%
+InaccessiblePaths=/etc/moex-tinvest-bot /opt/moex-tinvest-bot /var/lib/moex-tinvest-bot /var/backups/moex-tinvest-bot -/var/lib/moex-trader-journal
