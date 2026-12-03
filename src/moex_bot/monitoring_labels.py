@@ -106,7 +106,9 @@ def safe_reason(value: str) -> str:
                 f"ошибки запросов T-Invest: {detail[4]}; "
                 f"не классифицировано: {detail[5]}; "
                 f"пропуски решений (с учётом вариантов): {detail[6]}. "
-                "Это записи наблюдений, не число независимых сбоев API.")
+                "Это записи наблюдений, не число независимых сбоев API. "
+                "Доступность торговых API проверяется отдельно; ожидаемый перерыв "
+                "не восстанавливает пропущенные окна исследования.")
     context = re.fullmatch(
         r"(FAIL: (?:probe (?:timeout|dns|tls|schema|connection|unknown) "
         r"\([0-9]+\.[0-9]s\)|HTTP [1-5][0-9]{2}|response schema|API rejected request)); "
@@ -156,12 +158,16 @@ def safe_reason(value: str) -> str:
         return "ответ получен, но это не RSS/Atom"
     intraday_read = re.fullmatch(
         r"FAIL: intraday read ALGOPACK/(tradestats|orderstats|obstats) "
-        r"(IncompleteRead|RemoteDisconnected|TimeoutError|URLError|HTTPError|ConnectionResetError)",
+        r"(IncompleteRead|RemoteDisconnected|TimeoutError|URLError|HTTPError|ConnectionResetError)"
+        r"(?: category=(http|dns|tls|timeout|incomplete_response|connection_reset|"
+        r"connection_refused|connection|unknown))?",
         value,
     )
     if intraday_read:
         return (f"INTRADAY SANDBOX: в последнем цикле не прочитан ALGOPACK/{intraday_read[1]} "
-                f"({intraday_read[2]}); входы заблокированы, выходы по данным брокера сохранены. "
+                f"({intraday_read[2]}"
+                + (f", причина: {intraday_read[3]}" if intraday_read[3] else "")
+                + "); входы заблокированы, выходы по данным брокера сохранены. "
                 "Это ошибка цикла, не подтверждение текущей недоступности API.")
     long_reasons = {
         "FAIL: LONG flow recovery not confirmed": (
@@ -205,9 +211,15 @@ def intraday_read_failure(value: object) -> str | None:
     match = re.fullmatch(
         r"api=ALGOPACK/shared stage=(tradestats|orderstats|obstats) page=[0-9]+ "
         r"error=(IncompleteRead|RemoteDisconnected|TimeoutError|URLError|HTTPError|"
-        r"ConnectionResetError); read failed; entries blocked", value,
+        r"ConnectionResetError); read failed; entries blocked"
+        r"(?:; category=(http|dns|tls|timeout|incomplete_response|connection_reset|"
+        r"connection_refused|connection|unknown) phase=(?:unknown|request|response_body) "
+        r"errno=(?:None|-?[0-9]{1,5}) http_status=(?:None|[1-5][0-9]{2}))?", value,
     )
-    return f"FAIL: intraday read ALGOPACK/{match[1]} {match[2]}" if match else None
+    if not match:
+        return None
+    return (f"FAIL: intraday read ALGOPACK/{match[1]} {match[2]}"
+            + (f" category={match[3]}" if match[3] else ""))
 
 
 def compact_checks(checks: dict[str, str]) -> str:

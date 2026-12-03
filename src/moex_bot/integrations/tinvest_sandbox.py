@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 from uuid import UUID
 
 from ..domain import ExecutionMode, Instrument, OrderIntent, OrderRecord, OrderStatus, Side
+from ..network_diagnostics import TransportFailure
 from ..performance import TradeOperation
 from ..service_config import PROD_REST, SANDBOX_REST
 
@@ -101,8 +102,10 @@ class UrlLibJsonTransport:
         readonly = trusted and path in RETRYABLE_READ_PATHS
         attempts = 3 if readonly else 1
         for attempt in range(1, attempts + 1):
+            phase = "request"
             try:
                 with urlopen(request, timeout=timeout_seconds) as response:  # noqa: S310
+                    phase = "response_body"
                     decoded = json.loads(response.read().decode("utf-8"))
                 break
             except (OSError, IncompleteRead, RemoteDisconnected) as exc:
@@ -119,7 +122,7 @@ class UrlLibJsonTransport:
                 contour = ("sandbox" if host == "sandbox-invest-public-api.tbank.ru"
                            else "prod" if trusted else "unknown")
                 stage = path.rsplit("/", 1)[-1] if path in RETRYABLE_READ_PATHS else "request"
-                raise URLError(
+                raise TransportFailure(exc, phase,
                     f"api=T-Invest/{contour} stage={stage} error={type(exc).__name__} "
                     f"attempts={attempt}; "
                     + ("read failed" if readonly else "delivery unknown; reconcile before retry")

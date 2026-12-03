@@ -5,8 +5,14 @@ import ssl
 from urllib.error import HTTPError, URLError
 from xml.etree import ElementTree
 
+from .network_diagnostics import TransportFailure
+
 
 def failure_kind(exc: Exception) -> str:
+    if isinstance(exc, TransportFailure):
+        category = exc.evidence.category
+        return (category if category in {"http", "dns", "tls", "timeout", "unknown"}
+                else "connection")
     if isinstance(exc, HTTPError):
         return "http"
     if isinstance(exc, URLError) and isinstance(exc.reason, Exception):

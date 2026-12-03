@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
 
+from .network_diagnostics import TransportFailure
+
 READ_METHODS = {"GetSandboxAccounts", "GetSandboxOrderState", "GetSandboxPositions",
                 "GetSandboxOrders", "GetSandboxStopOrders"}
 
@@ -79,6 +81,17 @@ def _safe_reason(exc: BaseException) -> tuple[str, str, int | None]:
         if current is None or id(current) in seen:
             break
         seen.add(id(current))
+        if isinstance(current, TransportFailure):
+            detail = current.evidence
+            if detail.category == "unknown":
+                return "unexpected", "неизвестная причина сбоя; требуется разбор", None
+            labels = {"http": "API вернул HTTP-ошибку",
+                      "tls": "ошибка TLS или проверки сертификата",
+                      "dns": "не удалось разрешить имя API",
+                      "timeout": "истекло время ожидания ответа"}
+            category = detail.category if detail.category in labels else "connection"
+            return (category, labels.get(category, "соединение не установлено или разорвано"),
+                    detail.http_status)
         if isinstance(current, HTTPError):
             code = (current.code
                     if type(current.code) is int and 100 <= current.code <= 599 else None)
@@ -127,10 +140,13 @@ class VerificationProgress:
     def failure(self, exc: BaseException) -> dict[str, Any]:
         category, reason, http_status = _safe_reason(exc)
         method = self.api_method if self.api_method in READ_METHODS else None
-        return {
+        result: dict[str, Any] = {
             "stage": self.stage if self.stage in STAGES else "scope",
             "source": "t_invest_sandbox" if method else "local",
             "host": "sandbox-invest-public-api.tbank.ru" if method else None,
             "method": method, "category": category, "reason": reason,
             "http_status": http_status,
         }
+        if isinstance(exc, TransportFailure):
+            result["transport"] = exc.evidence.as_dict()
+        return result

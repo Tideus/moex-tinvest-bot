@@ -13,6 +13,7 @@ import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
+from http.client import IncompleteRead
 from pathlib import Path
 from statistics import median
 from time import monotonic
@@ -23,6 +24,7 @@ from xml.etree.ElementTree import ParseError, fromstring
 from zoneinfo import ZoneInfo
 
 from .geo_feed import FeedItem, GeoSource, parse_feed
+from .network_diagnostics import TransportFailure
 from .probe_errors import failure_kind
 
 ISS = "https://iss.moex.com/iss/sitenews.json?iss.meta=off&lang=ru"
@@ -48,8 +50,14 @@ def fetch_public(url: str, timeout: float) -> bytes:
     if url != RSS and not re.fullmatch(re.escape(ISS) + r"&start=[0-9]+", url):
         raise ValueError("news observer endpoint is not allowlisted")
     request = Request(url, headers={"User-Agent": "moex-news-observer/1.0"})
-    with urlopen(request, timeout=timeout) as response:  # noqa: S310
-        content = response.read(4_000_001)
+    phase = "request"
+    try:
+        with urlopen(request, timeout=timeout) as response:  # noqa: S310
+            phase = "response_body"
+            content = response.read(4_000_001)
+    except (OSError, IncompleteRead) as exc:
+        source = "MOEX/RSS" if url == RSS else "MOEX/ISS"
+        raise TransportFailure(exc, phase, f"api={source}; public news read failed") from None
     if not isinstance(content, bytes) or len(content) > 4_000_000:
         raise ValueError("news response exceeds limit")
     return content
@@ -186,6 +194,8 @@ def observe(state: Path, settings: dict[str, Any], *, fetch: Fetch = fetch_publi
     except (OSError, ValueError) as exc:
         report["iss"] = {"status": "FAIL", "reason": failure_kind(exc),
                          "window_covered": False}
+        if isinstance(exc, TransportFailure):
+            report["iss"]["failure"] = exc.evidence.as_dict()
     try:
         # RSS is independent: success cannot recover ISS and vice versa.
         content = fetch(RSS, settings["timeout_seconds"])
@@ -196,6 +206,8 @@ def observe(state: Path, settings: dict[str, Any], *, fetch: Fetch = fetch_publi
             report["comparison"] = compare_rss(content, news, cutoff, received)
     except (OSError, ValueError, ParseError) as exc:
         report["rss"] = {"status": "FAIL", "reason": failure_kind(exc)}
+        if isinstance(exc, TransportFailure):
+            report["rss"]["failure"] = exc.evidence.as_dict()
     report["observed_at"] = clock().isoformat()
     state.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(state / "news.sqlite3", timeout=10)) as db, db:

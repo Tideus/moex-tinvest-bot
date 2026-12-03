@@ -14,6 +14,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
+from ..network_diagnostics import network_evidence
+
 MOSCOW = ZoneInfo("Europe/Moscow")
 BASE_URL = "https://apim.moex.com/iss/datashop/algopack/eq"
 
@@ -153,7 +155,8 @@ class AlgoPackIntradayAdapter:
                 # No URL, response fragment or credential may enter logs/alerts.
                 raise AlgoPackReadError(
                     f"api=ALGOPACK/shared stage={dataset} page={start} "
-                    f"error={type(exc).__name__}; read failed; entries blocked"
+                    f"error={type(exc).__name__}; read failed; entries blocked; "
+                    + network_evidence(exc).suffix()
                 ) from None
             rows = _normalize(payload)
             if not rows:
