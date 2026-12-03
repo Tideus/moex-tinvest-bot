@@ -16,6 +16,13 @@ install -m 0644 "$PROJECT_DIR/scripts/research/forward_report.py" \
   /usr/local/lib/moex-research-report/forward_report.py
 install -m 0644 "$PROJECT_DIR/scripts/research/forward_diagnostics.py" \
   /usr/local/lib/moex-research-report/forward_diagnostics.py
+install -m 0644 "$PROJECT_DIR/scripts/research/forward_completion.py" \
+  /usr/local/lib/moex-research-report/forward_completion.py
+# Dedicated stable group; do not make DynamicUser private research storage public.
+getent group moexresearchstatus >/dev/null || groupadd --system moexresearchstatus
+STATUS_DIR=/var/lib/moex-research-report-status
+[[ ! -L "$STATUS_DIR" ]] || { echo 'FAIL: status directory is a symlink' >&2; exit 1; }
+install -d -o root -g moexresearchstatus -m 2775 "$STATUS_DIR"
 install -d -m 0755 /etc/systemd/system/moex-research-forward-report.service.d
 install -m 0644 "$PROJECT_DIR/deploy/research-report/report.conf" \
   /etc/systemd/system/moex-research-forward-report.service.d/report.conf

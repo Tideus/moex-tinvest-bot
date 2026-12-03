@@ -13,11 +13,12 @@ import re
 import sqlite3
 import sys
 from contextlib import contextmanager
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 # -I deliberately excludes the script directory; this admin-installed helper is trusted.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from forward_completion import publish  # noqa: E402
 from forward_diagnostics import (  # noqa: E402
     classify,
     consumer_gaps,
@@ -167,14 +168,30 @@ def main():
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--day", type=date.fromisoformat)
+    parser.add_argument("--completion-file", type=Path)
     args = parser.parse_args()
+    if args.day and args.completion_file:
+        parser.error("explicit historical --day cannot update scheduled completion")
+    started = datetime.now(UTC)
+    if args.completion_file:
+        publish(args.completion_file, started)
     # Service uses -I; only the explicitly selected frozen bundle is imported.
-    sys.path.insert(0, str(args.bundle.resolve(strict=True)))
-    runtime = importlib.import_module("forward_shadow.runtime")
-    notify_status("RESEARCH_REPORT_RUNNING")
-    result, code = generate(runtime, args.bundle, args.state, args.day)
-    save_diagnostics(args.state, result)
-    notify_status(status_text(result))
+    try:
+        sys.path.insert(0, str(args.bundle.resolve(strict=True)))
+        runtime = importlib.import_module("forward_shadow.runtime")
+        notify_status("RESEARCH_REPORT_RUNNING")
+        result, code = generate(runtime, args.bundle, args.state, args.day)
+        save_diagnostics(args.state, result)
+        if args.completion_file:
+            completion = result if code in {0, 3} else {
+                "status": "FAILED", "execution_allowed": False}
+            publish(args.completion_file, started, completion)
+        notify_status(status_text(result))
+    except Exception:
+        if args.completion_file:
+            publish(args.completion_file, started,
+                    {"status": "FAILED", "execution_allowed": False})
+        raise
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return code
 

@@ -98,6 +98,8 @@ def safe_reason(value: str) -> str:
     """Only known templates; never echo arbitrary collector errors to Kuma or Telegram."""
     from .monitoring_research import DETAIL_PATTERN
 
+    if value.startswith("FAIL: research report ") and value.endswith("; report stale"):
+        return safe_reason(value.removesuffix("; report stale")) + " Отчёт также устарел."
     detail = re.fullmatch("FAIL: research report incomplete evidence; " + DETAIL_PATTERN, value)
     if detail:
         return (f"отчёт {detail[1]} создан, но наблюдения неполны; "
@@ -127,6 +129,7 @@ def safe_reason(value: str) -> str:
         "generation failed": "ошибка генерации исследовательского отчёта; проверить journalctl",
         "incomplete evidence": "отчёт создан, но наблюдения неполны; см. причины в JSON",
         "completion unknown": "не удалось подтвердить завершение ночного отчёта",
+        "run unfinished": "ночной отчёт запущен, но завершение не подтверждено; возможен обрыв",
         "stale": "нет завершённого отчёта после последнего ночного запуска",
     }
     if value.removeprefix("FAIL: research report ") in research:
