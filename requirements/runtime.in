@@ -1,0 +1,13 @@
+# Python 3.12, Ubuntu 24.04 and Windows. Keep trading behavior unchanged.
+moexalgo[dataframe]==2.5.12
+httpx==0.29.0
+numpy==2.5.5
+pandas==3.1.2
+orjson==3.13.0
+python-dotenv==1.2.4
+# Major dateutil upgrade is intentionally a separate migration.
+python-dateutil==2.9.0.post0
+tzdata
+# Locked tooling also prevents build isolation from fetching unchecked packages.
+pip==26.3
+hatchling

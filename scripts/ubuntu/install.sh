@@ -186,11 +186,11 @@ fi
 if command -v rsync >/dev/null 2>&1; then
   rsync -a --delete \
     --exclude '.git' --exclude '.venv' --exclude '.env' --exclude 'artifacts/*' \
-    --exclude 'logs/*' --exclude 'data' --exclude 'work' \
+    --exclude 'logs/*' --exclude 'data' --exclude 'work' --exclude 'node_modules' \
     "${PROJECT_DIR}/" "$(root_path "${APP_DIR}")/"
 else
   target="$(root_path "${APP_DIR}")"
-  for item in .github config deploy docs examples scripts src tests \
+  for item in .github config deploy docs examples requirements scripts src tests \
     .env.example .gitignore Makefile README.md pyproject.toml; do
     cp -a "${PROJECT_DIR}/${item}" "${target}/"
   done
@@ -296,8 +296,9 @@ chmod 0640 "${CONFIG_DIR}/prod-live.json" "${CONFIG_DIR}/prod-long.json" \
   # Do not relax the caller's mask for secrets/configuration outside this block.
   umask 022
   python3.12 -m venv "${APP_DIR}/.venv"
-  "${APP_DIR}/.venv/bin/python" -m pip install --upgrade pip
-  "${APP_DIR}/.venv/bin/python" -m pip install "${APP_DIR}[server]"
+  "${APP_DIR}/.venv/bin/python" -m pip install --require-hashes --only-binary=:all: -r "${APP_DIR}/requirements/runtime.lock"
+  "${APP_DIR}/.venv/bin/python" -m pip install --no-deps --no-build-isolation "${APP_DIR}[server]"
+  "${APP_DIR}/.venv/bin/python" -m pip check
 )
 # END SERVICE PYTHON INSTALL
 if ! runuser -u "${SERVICE_USER}" -- "${APP_DIR}/.venv/bin/python" -I -c 'import moex_bot.cli'; then

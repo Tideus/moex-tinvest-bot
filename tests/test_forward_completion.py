@@ -150,7 +150,8 @@ def test_main_normal_and_no_observations(completed, monkeypatch, code):
     monkeypatch.setattr("sys.argv", ["forward_report", "--bundle", str(bundle), "--state",
                                      str(path.parent), "--completion-file", str(path)])
     monkeypatch.setattr(forward_report, "datetime", SimpleNamespace(now=lambda tz: START))
-    monkeypatch.setattr(forward_report.importlib, "import_module", lambda _: object())
+    monkeypatch.setattr(forward_report, "importlib",
+                        SimpleNamespace(import_module=lambda _: object()))
     monkeypatch.setattr(forward_report, "generate", lambda *args: (result, code))
     monkeypatch.setattr(forward_report, "save_diagnostics", lambda *args: None)
     monkeypatch.setattr(forward_report, "notify_status", lambda *args: False)
@@ -172,7 +173,8 @@ def test_main_publishes_failure_before_reraising_and_rejects_explicit_day(
     monkeypatch.setattr("sys.argv", argv)
     def fail(*args):
         raise ValueError("private error")
-    monkeypatch.setattr(forward_report.importlib, "import_module", fail)
+    # Patch the consumer, not global importlib used by pytest's own monkeypatch resolver.
+    monkeypatch.setattr(forward_report, "importlib", SimpleNamespace(import_module=fail))
     with pytest.raises(ValueError, match="private error"):
         forward_report.main()
     assert json.loads(path.read_text())["status"] == "FAILED"

@@ -1,0 +1,16 @@
+{
+  "name": "moex-bot-mcp-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned local stdio MOEX MCP; separate from trading execution",
+  "engines": { "node": ">=24 <25" },
+  "dependencies": { "@ru-financial-tools/moex-mcp": "1.0.1" },
+  "overrides": {
+    "axios": "1.22.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "debug": "4.4.3",
+    "sqlite3": "6.0.1",
+    "zod": "4.6.7",
+    "tar": "8.1.2"
+  }
+}

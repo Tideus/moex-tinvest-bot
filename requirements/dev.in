@@ -1,0 +1,6 @@
+-r runtime.in
+pytest==9.2.0
+pytest-cov>=6,<7
+ruff>=0.9,<1
+mypy>=1.14,<2
+gunicorn==27.0.1

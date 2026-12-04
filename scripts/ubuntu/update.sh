@@ -156,7 +156,7 @@ if systemctl cat moex-tinvest-long-once-prod.timer >/dev/null 2>&1; then
 fi
 rsync -a --delete \
   --exclude '.git' --exclude '.venv' --exclude '.env' --exclude 'artifacts/*' \
-  --exclude 'logs/*' --exclude 'data' --exclude 'work' \
+  --exclude 'logs/*' --exclude 'data' --exclude 'work' --exclude 'node_modules' \
   "${PROJECT_DIR}/" "${APP_DIR}/"
 bash "${PROJECT_DIR}/scripts/ubuntu/write-build-metadata.sh" \
   "${PROJECT_DIR}" "${APP_DIR}"
@@ -177,7 +177,9 @@ bash "${PROJECT_DIR}/scripts/ubuntu/install-ca-certificates.sh"
   # Root's private backup umask must not make installed code unreadable to moexbot.
   # Only Python code/runtime: secret file permissions remain explicitly restricted.
   umask 022
-  "${APP_DIR}/.venv/bin/python" -m pip install --upgrade "${APP_DIR}[server]"
+  "${APP_DIR}/.venv/bin/python" -m pip install --require-hashes --only-binary=:all: -r "${APP_DIR}/requirements/runtime.lock"
+  "${APP_DIR}/.venv/bin/python" -m pip install --no-deps --no-build-isolation --upgrade "${APP_DIR}[server]"
+  "${APP_DIR}/.venv/bin/python" -m pip check
 )
 # END SERVICE PYTHON INSTALL
 if ! runuser -u "${SERVICE_USER}" -- "${APP_DIR}/.venv/bin/python" -I -c 'import moex_bot.cli'; then

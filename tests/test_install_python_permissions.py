@@ -28,7 +28,7 @@ def test_service_import_guard_uses_installed_package_not_root_pythonpath(script)
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="POSIX umask regression")
-@pytest.mark.parametrize("script,expected_calls", [("install.sh", 3), ("update.sh", 1)])
+@pytest.mark.parametrize("script,expected_calls", [("install.sh", 4), ("update.sh", 3)])
 def test_private_umask_does_not_leak_into_installed_python_code(tmp_path, script, expected_calls):
     text = (ROOT / "scripts/ubuntu" / script).read_text()
     block = text.split("# BEGIN SERVICE PYTHON INSTALL\n", 1)[1].split(
